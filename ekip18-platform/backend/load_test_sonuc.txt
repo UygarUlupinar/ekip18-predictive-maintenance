@@ -1,0 +1,12 @@
+================ EKİP 18 BACKEND YÜK TESTİ SONUCU ================
+Tarih              : 2026-12-12 22:44:57
+Hedef URL          : http://localhost:8080/api/predictions?threshold=0.2
+Eşzamanlı Kullanıcı: 20
+Başarılı İstek     : 400/400 (Hata: 0)
+Toplam Süre        : 11.10 sn | Verim: 36.0 istek/sn
+Ortalama Gecikme   : 536.60 ms
+Medyan (p50)       : 226.18 ms
+95. Yüzdelik (p95) : 2189.78 ms  (Hedef <= 500 ms -> KALDI)
+99. Yüzdelik (p99) : 2384.62 ms
+En Yüksek          : 2487.85 ms
+==================================================================

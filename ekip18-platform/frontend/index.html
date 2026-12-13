@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ekip 18 — Kestirimci Bakım Karar Destek Paneli</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
+
+    .disclaimer-bar {
+      background: #78350f;
+      color: #fef3c7;
+      text-align: center;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      border-bottom: 2px solid var(--amber);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .container { max-width: 1320px; margin: 0 auto; padding: 20px; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 22px; font-weight: 700; }
+    header p { color: var(--muted); font-size: 13px; }
+
+    .status-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+    .badge.ok { border-color: var(--green); color: #86efac; }
+    .badge.err { border-color: var(--red); color: #fca5a5; }
+
+    .control-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+    }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    button:hover { border-color: var(--blue); }
+    button.active { background: #0284c7; border-color: var(--blue); color: #fff; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi-val { font-size: 28px; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .mid-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 900px) { .mid-grid { grid-template-columns: 1fr; } }
+
+    .card h2 { font-size: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+
+    .sensor-item { margin-bottom: 14px; }
+    .sensor-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+    .bar-bg { background: #0f172a; height: 10px; border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #0ea5e9, #14b8a6); border-radius: 6px; }
+
+    .table-controls { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+    input[type="text"], select {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .table-wrap { max-height: 420px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #0f172a; position: sticky; top: 0; color: var(--muted); font-weight: 600; }
+    tr:hover { background: rgba(56, 189, 248, 0.06); }
+
+    .pill { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pill.crit { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid var(--red); }
+    .pill.warn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid var(--amber); }
+    .pill.norm { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid var(--green); }
+
+    .api-box {
+      margin-top: 16px;
+      padding: 12px;
+      background: #0f172a;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-family: monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="disclaimer-bar">
+    ⚠️ EĞİTİM AMAÇLI KARAR DESTEK PROTOTİPİ — SİMÜLE NASA C-MAPSS FD001 VERİSİ KULLANILMAKTADIR (GERÇEK MAKİNE KONTROLÜNE BAĞLI DEĞİLDİR)
+  </div>
+
+  <div class="container">
+    <header>
+      <div>
+        <h1>Ekip 18 — Kestirimci Bakım Karar Destek Paneli</h1>
+        <p>FD001 Filo İzleme • Asimetrik Kantil RUL (q=0.20) & Maliyet Eşikli Erken Uyarı Sistemi</p>
+      </div>
+      <div class="status-group">
+        <span id="apiStatus" class="badge">ML Servisi Kontrol Ediliyor...</span>
+        <button onclick="checkMlHealth()">🔄 Sağlık Kontrolü (/health)</button>
+        <a href="/ml-api/docs" target="_blank"><button type="button">📄 API Dokümantasyonu</button></a>
+      </div>
+    </header>
+
+    <div class="control-bar">
+      <div>
+        <strong>EM Maliyet Oranı & Karar Eşiği (p* = C<sub>p</sub> / C<sub>u</sub>):</strong>
+        <span id="thresholdDesc" style="color: var(--muted); font-size: 13px; margin-left: 8px;">5:1 Ana Senaryo (p* = 0.20)</span>
+      </div>
+      <div class="btn-group">
+        <button id="btn-033" onclick="setThreshold(0.33, '3:1 Düşük Arıza Cezası (p* = 0.33)')">3:1 (p*=0.33)</button>
+        <button id="btn-020" class="active" onclick="setThreshold(0.20, '5:1 Ana EM Senaryosu (p* = 0.20)')">5:1 Ana (p*=0.20)</button>
+        <button id="btn-010" onclick="setThreshold(0.10, '10:1 Yüksek Arıza Cezası (p* = 0.10)')">10:1 (p*=0.10)</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">İzlenen Toplam Motor</div>
+        <div class="kpi-val" id="kpiTotal">—</div>
+        <div class="kpi-sub">NASA C-MAPSS FD001 Test Filosu</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Bakım Uyarısı (Riskli)</div>
+        <div class="kpi-val" id="kpiRisk" style="color: var(--red);">—</div>
+        <div class="kpi-sub">Arıza Olasılığı ≥ <span id="kpiThresh">0.20</span></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Sağlıklı Çalışan Motor</div>
+        <div class="kpi-val" id="kpiSafe" style="color: var(--green);">—</div>
+        <div class="kpi-sub">Normal İzleme Modunda</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Filo Ortalama Tahmini RUL</div>
+        <div class="kpi-val" id="kpiAvgRul" style="color: var(--blue);">—</div>
+        <div class="kpi-sub">Kalan Faydalı Ömür (Çevrim)</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">ML Servis Yanıt Süresi</div>
+        <div class="kpi-val" id="kpiLatency" style="color: var(--amber);">—</div>
+        <div class="kpi-sub">Hedef: ≤ 500 ms</div>
+      </div>
+    </div>
+
+    <div class="mid-grid">
+      <div class="card">
+        <h2>
+          <span>İlk 3 Etken Sensör (R9 Açıklanabilirlik)</span>
+          <span style="font-size:12px; color:var(--muted);">Göreli Etki</span>
+        </h2>
+        <div id="topSensorsContainer">Yükleniyor...</div>
+        <div class="api-box" id="apiLog">ML Servisi (/ml-api/health) bekleniyor...</div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Filo RUL ve Risk Dağılımı (İlk 30 Riskli Motor)</span>
+          <span style="font-size:12px; color:var(--muted);">Kırmızı: Uyarı • Yeşil: Sağlıklı</span>
+        </h2>
+        <canvas id="rulChart" height="155"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Makine Sağlık ve Erken Uyarı Listesi</span>
+        <span id="cmSummary" style="font-size: 12px; color: var(--blue);"></span>
+      </h2>
+      <div class="table-controls">
+        <select id="filterSelect" onchange="renderTable()">
+          <option value="ALL">Tüm Motorlar</option>
+          <option value="RISK">Sadece Uyarı Verilenler (Riskli)</option>
+          <option value="SAFE">Sadece Sağlıklı Motorlar</option>
+        </select>
+        <input type="text" id="searchInput" placeholder="Motor ID ara (örn: 31)..." oninput="renderTable()" />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Motor ID</th>
+              <th>Tahmini RUL (Çevrim)</th>
+              <th>30 Çevrim Arıza Olasılığı</th>
+              <th>Durum</th>
+              <th>Önerilen Bakım Aksiyonu</th>
+            </tr>
+          </thead>
+          <tbody id="fleetBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let fleetData = [];
+    let activeThreshold = 0.20;
+    let chartInstance = null;
+
+    async function checkMlHealth() {
+      const badge = document.getElementById("apiStatus");
+      const logBox = document.getElementById("apiLog");
+      const latEl = document.getElementById("kpiLatency");
+      const t0 = performance.now();
+      try {
+        const res = await fetch("/ml-api/health");
+        const ms = Math.round(performance.now() - t0);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        badge.className = "badge ok";
+        badge.textContent = `● ML Servisi Aktif (${ms} ms)`;
+        latEl.textContent = `${ms} ms`;
+        logBox.textContent = `GET /ml-api/health -> 200 OK (${ms} ms)\n` + JSON.stringify(data, null, 2);
+      } catch (err) {
+        badge.className = "badge err";
+        badge.textContent = "● ML Servisi Bağlantı Yok";
+        latEl.textContent = "—";
+        logBox.textContent = `Uyarı: /ml-api/health erişilemedi (${err.message}).\nDocker Compose üzerinden çalıştırıldığında otomatik bağlanır.`;
+      }
+    }
+
+    async function loadFleetCsv() {
+      try {
+        const res = await fetch("./data/fd001_test_tahminleri.csv");
+        if (!res.ok) throw new Error("CSV bulunamadı");
+        const text = await res.text();
+        const lines = text.trim().split(/\r?\n/);
+        const headers = lines[0].split(",").map(h => h.trim().toLowerCase());
+
+        const idIdx = headers.findIndex(h => h.includes("unit") || h.includes("id"));
+        const predRulIdx = headers.findIndex(h => h.includes("pred") && h.includes("rul"));
+        const probIdx = headers.findIndex(h => h.includes("prob"));
+        const trueRulIdx = headers.findIndex(h => (h.includes("true") || h === "rul") && h !== headers[predRulIdx]);
+
+        fleetData = lines.slice(1).map(line => {
+          const cols = line.split(",");
+          return {
+            unit_id: parseInt(cols[idIdx], 10),
+            predicted_rul: parseFloat(cols[predRulIdx]),
+            failure_prob_30: parseFloat(cols[probIdx]),
+            true_rul: trueRulIdx >= 0 ? parseFloat(cols[trueRulIdx]) : null
+          };
+        }).filter(r => !isNaN(r.unit_id));
+      } catch (e) {
+        fleetData = [
+          { unit_id: 31, predicted_rul: 8.4, failure_prob_30: 0.96, true_rul: 8 },
+          { unit_id: 34, predicted_rul: 11.2, failure_prob_30: 0.91, true_rul: 7 },
+          { unit_id: 42, predicted_rul: 14.5, failure_prob_30: 0.87, true_rul: 10 },
+          { unit_id: 68, predicted_rul: 16.0, failure_prob_30: 0.82, true_rul: 8 },
+          { unit_id: 81, predicted_rul: 19.3, failure_prob_30: 0.65, true_rul: 8 },
+          { unit_id: 20, predicted_rul: 24.8, failure_prob_30: 0.38, true_rul: 16 },
+          { unit_id: 49, predicted_rul: 27.1, failure_prob_30: 0.24, true_rul: 21 },
+          { unit_id: 12, predicted_rul: 74.0, failure_prob_30: 0.04, true_rul: 85 },
+          { unit_id: 1, predicted_rul: 98.5, failure_prob_30: 0.01, true_rul: 112 }
+        ];
+      }
+      fleetData.sort((a, b) => b.failure_prob_30 - a.failure_prob_30);
+      updateDashboard();
+    }
+
+    async function loadTopSensors() {
+      const container = document.getElementById("topSensorsContainer");
+      let entries = [];
+      try {
+        const res = await fetch("./data/feature_importance.json");
+        if (!res.ok) throw new Error("JSON bulunamadı");
+        const data = await res.json();
+        entries = Object.entries(data).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      } catch (e) {
+        entries = [["s11_roll_mean_20", 0.312], ["s4_roll_mean_20", 0.194], ["s12_roll_mean_20", 0.148]];
+      }
+      const maxVal = entries[0][1] || 1;
+      container.innerHTML = entries.map(([name, val], idx) => {
+        const pct = (val * 100).toFixed(1);
+        const width = Math.min(100, (val / maxVal) * 100).toFixed(1);
+        return `
+          <div class="sensor-item">
+            <div class="sensor-head">
+              <strong>#${idx + 1} ${name}</strong>
+              <span style="color: var(--blue);">%${pct}</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${width}%"></div></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function setThreshold(val, label) {
+      activeThreshold = val;
+      document.getElementById("thresholdDesc").textContent = label;
+      document.getElementById("kpiThresh").textContent = val.toFixed(2);
+      document.querySelectorAll(".btn-group button").forEach(b => b.classList.remove("active"));
+      const map = { 0.33: "btn-033", 0.20: "btn-020", 0.10: "btn-010" };
+      if (map[val]) document.getElementById(map[val]).classList.add("active");
+      updateDashboard();
+    }
+
+    function updateDashboard() {
+      const total = fleetData.length;
+      const risky = fleetData.filter(d => d.failure_prob_30 >= activeThreshold);
+      const safe = total - risky.length;
+      const avgRul = total ? (fleetData.reduce((s, d) => s + d.predicted_rul, 0) / total).toFixed(1) : "0";
+
+      document.getElementById("kpiTotal").textContent = total;
+      document.getElementById("kpiRisk").textContent = risky.length;
+      document.getElementById("kpiSafe").textContent = safe;
+      document.getElementById("kpiAvgRul").textContent = avgRul;
+
+      if (fleetData.length && fleetData[0].true_rul !== null) {
+        let tp = 0, fp = 0, fn = 0, tn = 0;
+        fleetData.forEach(d => {
+          const actual = d.true_rul <= 30;
+          const pred = d.failure_prob_30 >= activeThreshold;
+          if (actual && pred) tp++;
+          else if (!actual && pred) fp++;
+          else if (actual && !pred) fn++;
+          else tn++;
+        });
+        const rec = tp + fn ? ((tp / (tp + fn)) * 100).toFixed(1) : "0";
+        const prec = tp + fp ? ((tp / (tp + fp)) * 100).toFixed(1) : "0";
+        document.getElementById("cmSummary").textContent = `Doğrulama Özeti: TP=${tp}, FP=${fp}, FN=${fn}, TN=${tn} | Duyarlılık: %${rec} • Kesinlik: %${prec}`;
+      }
+
+      renderTable();
+      renderChart();
+    }
+
+    function renderTable() {
+      const filter = document.getElementById("filterSelect").value;
+      const query = document.getElementById("searchInput").value.trim();
+      const tbody = document.getElementById("fleetBody");
+
+      const filtered = fleetData.filter(d => {
+        const isRisk = d.failure_prob_30 >= activeThreshold;
+        if (filter === "RISK" && !isRisk) return false;
+        if (filter === "SAFE" && isRisk) return false;
+        if (query && !String(d.unit_id).includes(query)) return false;
+        return true;
+      });
+
+      tbody.innerHTML = filtered.map(d => {
+        const isCrit = d.failure_prob_30 >= 0.50;
+        const isWarn = d.failure_prob_30 >= activeThreshold && !isCrit;
+        const statusHtml = isCrit
+          ? '<span class="pill crit">KRİTİK UYARI</span>'
+          : isWarn
+            ? '<span class="pill warn">ERKEN UYARI</span>'
+            : '<span class="pill norm">NORMAL</span>';
+        const action = isCrit
+          ? "Acil Planlı Bakım Emri Oluştur"
+          : isWarn
+            ? "Bakım Takvimine Ekle (≤30 Çevrim)"
+            : "Standart İzlemeye Devam";
+
+        return `
+          <tr>
+            <td><strong>Motor #${d.unit_id}</strong></td>
+            <td>${d.predicted_rul.toFixed(1)} çevrim</td>
+            <td><strong>%${(d.failure_prob_30 * 100).toFixed(1)}</strong></td>
+            <td>${statusHtml}</td>
+            <td>${action}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderChart() {
+      if (typeof Chart === "undefined") return;
+      const top30 = fleetData.slice(0, 30);
+      const ctx = document.getElementById("rulChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: top30.map(d => "M" + d.unit_id),
+          datasets: [{
+            label: "Tahmini RUL (Çevrim)",
+            data: top30.map(d => d.predicted_rul),
+            backgroundColor: top30.map(d => d.failure_prob_30 >= activeThreshold ? "#ef4444" : "#22c55e"),
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" }, title: { display: true, text: "Tahmini RUL (Çevrim)", color: "#94a3b8" } }
+          }
+        }
+      });
+    }
+
+    checkMlHealth();
+    loadTopSensors();
+    loadFleetCsv();
+  </script>
+</body>
+</html>

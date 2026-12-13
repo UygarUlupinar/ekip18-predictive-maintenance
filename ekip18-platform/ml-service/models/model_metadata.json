@@ -1,0 +1,9 @@
+{
+  "rul_model": "HistGradientBoostingRegressor(loss='quantile', quantile=0.2)",
+  "cls_model": "Calibrated RandomForestClassifier",
+  "recommended_threshold": 0.7299999999999998,
+  "fd001_test_rmse": 19.3144,
+  "fd001_baseline_rmse": 43.10123174689181,
+  "fd001_nasa_score": 571.3,
+  "fd001_optimistic_over15_pct": 7.0
+}

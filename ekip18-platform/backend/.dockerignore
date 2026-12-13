@@ -1,0 +1,6 @@
+target/
+.idea/
+*.iml
+.vscode/
+__pycache__/
+load_test_sonuc.txt

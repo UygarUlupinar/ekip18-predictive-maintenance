@@ -1,0 +1,25 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ekip18-pdm-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ekip18_pdm}
+    username: ${SPRING_DATASOURCE_USERNAME:ekip18_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:CHANGE_ME_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 25
+      minimum-idle: 5
+  jpa:
+    hibernate:
+      ddl-auto: none        # Tabloları Gökhan'ın db/init.sql dosyası oluşturur
+    open-in-view: false
+
+ml:
+  service:
+    url: ${ML_SERVICE_URL:http://localhost:8000}
+  default-threshold: 0.20     # EM maliyet eşiği p*
+  critical-threshold: 0.50    # Bu olasılık ve üstü CRITICAL
+  connect-timeout-ms: 2000
+  read-timeout-ms: 5000

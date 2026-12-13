@@ -1,0 +1,25 @@
+name: Ekip 18 DevOps CI Kontrolu
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  docker-build-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ekip18-platform
+    env:
+      POSTGRES_PASSWORD: ci_dummy_password
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config -q
+
+      - name: Build ML service and frontend images
+        run: docker compose build ml-service frontend

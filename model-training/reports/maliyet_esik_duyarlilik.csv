@@ -1,0 +1,4 @@
+Maliyet Oranı,Eşik (p*),Duyarlılık (%),Kesinlik (%),F1 (%),TP,FP,FN,TN
+3:1 (Düşük Arıza Cezası),0.33,88.0,91.7,89.8,22,2,3,73
+5:1 (Ana EM Senaryosu),0.2,96.0,92.3,94.1,24,2,1,73
+10:1 (Yüksek Arıza Cezası),0.1,96.0,85.7,90.6,24,4,1,71
